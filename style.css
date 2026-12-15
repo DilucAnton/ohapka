@@ -87,3 +87,20 @@ header{height:3.35rem}.wordmark{font-size:1.75rem;font-weight:650;letter-spacing
 dialog{background:#19191f;border-color:#44414a}.welcome-glow{background:radial-gradient(circle at 34% 26%,#ebe3ff,#8670bb 50%,#40344e);box-shadow:0 0 25px #9f8ccc59}
 .snippet-particle{background:#eeebff;color:#221c31;box-shadow:0 0 17px #b9baff7c}
 @media(prefers-reduced-motion:reduce){.organic,.quick-buttons #quickSave,.organic .aura{transition:none!important;animation:none!important}.scrollcue.signal{animation:none}}
+
+/* One viewport for capture. The first date starts on the next screen. */
+.shell{padding-top:0}
+.front{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100svh;min-height:330px;padding-top:calc(.95rem + env(safe-area-inset-top));padding-bottom:calc(3.2rem + env(safe-area-inset-bottom))}
+.front header{margin:0}
+.front .capture-home{min-height:0;padding:0;position:static}
+.front .capture-island{min-height:min(clamp(250px,79vw,365px),48svh)}
+.front .scrollcue{position:absolute;inset:auto 0 calc(.2rem + env(safe-area-inset-bottom));width:54px;min-height:49px;margin:0 auto;padding:0;background:transparent;z-index:2;opacity:var(--cue-alpha,1);translate:0 var(--cue-offset,0px);touch-action:manipulation}
+.front .scrollcue svg{width:21px;height:34px;transition:transform .28s cubic-bezier(.2,.8,.25,1),filter .3s;animation:cue-breathe 3.8s ease-in-out infinite}
+.front .scrollcue .lower{transition:opacity .25s,transform .28s;transform-origin:center}
+.front .scrollcue.depart svg,.front .scrollcue:active svg{animation:none;transform:translateY(8px) scaleY(1.13);filter:drop-shadow(0 0 6px #bcbcff8f)}
+.front .scrollcue.depart .lower{transform:translateY(-3px);opacity:.85}
+@keyframes cue-breathe{50%{transform:translateY(4px);opacity:.74}}
+#feed{border:0;min-height:100vh;min-height:100svh;padding-top:clamp(1.8rem,8vw,3rem)}
+#feed .group:first-child{margin-top:0}
+@media(max-height:520px){.front .capture-island{min-height:clamp(175px,47svh,260px)}.front .quick-composer textarea{min-height:70px}.front .idle-caret{top:2.2rem}}
+@media(prefers-reduced-motion:reduce){.front .scrollcue{translate:none}.front .scrollcue svg{animation:none;transition:none}}
