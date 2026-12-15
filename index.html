@@ -1,24 +1,26 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11111b"><meta name="apple-mobile-web-app-capable" content="yes"><title>Охапка</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./style.css?v=2"></head><body>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11111b"><meta name="apple-mobile-web-app-capable" content="yes"><title>Охапка</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./style.css?v=3"></head><body>
 <div class="shell"><header><a class="wordmark" href="#map" aria-label="Охапка, карта"><i></i> охапка</a><div class="top-actions"><button type="button" data-tab="feed" class="quiet history">Лента</button><button type="button" class="quiet" id="settings">•••<span class="sr">Настройки</span></button></div></header>
 <main id="map" class="capture-home">
 <div class="capture-island" id="island">
-<div class="organic" aria-hidden="true"></div>
+<div class="organic" aria-hidden="true"><div class="aura"></div><div class="core"></div></div>
 <form id="quickForm" class="quick-composer">
 <label class="sr" for="quickText">Текст или ссылка</label>
-<textarea id="quickText" maxlength="16000" rows="3" placeholder="Напиши или вставь сюда" enterkeyhint="enter"></textarea>
-<div class="quick-buttons">
+<textarea id="quickText" maxlength="16000" rows="3" placeholder=" " enterkeyhint="enter"></textarea>
+<span class="idle-caret" aria-hidden="true"></span><div class="quick-buttons">
 <button type="button" class="paste" id="quickPaste">Вставить</button>
 <button type="submit" class="sink" id="quickSave">Закинуть</button>
 </div>
 </form>
 </div>
-<p class="catchline">Мысль, заметка или ссылка</p>
+<button class="scrollcue" id="scrollFeed" type="button" aria-label="Листать к сохраненным записям"><span></span></button>
 </main>
-<main hidden id="feed"><p class="eyebrow">ЛИЧНОЕ ХРАНИЛИЩЕ</p><h1>Что здесь<span>.</span></h1><p class="subtitle">Все, что ты сохранил.</p><button type="button" data-tab="map" class="quiet outline feed-return">Закинуть новое</button><label class="sr" for="search">Поиск по записям</label><input id="search" type="search" placeholder="Найти запись…"><div class="filters"><button id="newSpace" class="quiet outline">+ Пространство</button><label><span class="sr">Пространство</span><select id="topic"><option value="">Все пространства</option></select></label><div id="types" class="chips"></div></div><div id="entries"></div></main>
+<section id="feed" aria-label="Лента записей"><div class="feed-head"><h2>Сохраненное</h2><button type="button" data-tab="map" class="quiet outline">↑ К вводу</button></div><label class="sr" for="search">Поиск по записям</label><input id="search" type="search" placeholder="Найти запись…"><div class="filters"><button id="newSpace" class="quiet outline">+ Пространство</button><label><span class="sr">Пространство</span><select id="topic"><option value="">Все пространства</option></select></label><div id="types" class="chips"></div></div><div id="entries"></div></section>
 
 </div>
 <dialog id="capture"><form id="captureForm"><div class="section"><h2>Закинуть</h2><button class="quiet" type="button" data-close>Закрыть</button></div><label>Текст или ссылка<textarea id="payload" rows="4" maxlength="16000" placeholder="Мысль, ссылка, подпись к скрину…"></textarea></label><label>Вложение<input id="file" type="file"></label><label>Пространство<select id="captureTopic"><option value="">Определить автоматически</option></select></label><p class="muted" id="hint">Текст и файлы остаются на этом устройстве.</p><button class="primary wide" id="save">Сохранить</button></form></dialog>
 <dialog id="spaceDialog"><form id="spaceForm"><div class="section"><h2>Новое пространство</h2><button class="quiet" type="button" data-close>Закрыть</button></div><label>Название<input id="spaceName" required maxlength="35" placeholder="Например, Музыка"></label><p class="muted">Название помогает автосортировке.</p><button class="primary wide">Создать</button></form></dialog>
 <dialog id="details"><div id="detailBody"></div></dialog>
 <dialog id="prefs"><div class="section"><h2>Хранение</h2><button class="quiet" type="button" data-close>Закрыть</button></div><button id="extraCapture" class="quiet outline" type="button">Добавить фото или файл</button><p class="subtitle">Записи сохранены в этом браузере. Синхронизации нет. Если очистить данные сайта, записи пропадут. Сделай резервную копию.</p><button id="export" class="primary wide">Скачать копию</button><label>Импорт копии<input id="import" type="file" accept=".json,application/json"></label></dialog>
-<div id="toast" role="status" aria-live="polite"></div><script src="./app.js?v=2" defer></script></body></html>
+<dialog id="welcome"><div class="welcome-glow" aria-hidden="true"></div><h2>Поймай мысль.</h2><p>Коснись формы, чтобы написать, или нажми «Вставить». «Закинуть» сохранит запись.</p><p>Листай вниз, чтобы найти, скопировать или поправить сохраненное.</p><button id="welcomeDone" class="primary wide" type="button">Начать</button></dialog>
+<dialog id="editDialog"><form id="editForm"><div class="section"><h2>Редактировать</h2><button type="button" class="quiet" data-close>Отмена</button></div><label>Текст<textarea id="editText" rows="6" maxlength="16000"></textarea></label><button class="primary wide">Сохранить</button></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div><script src="./app.js?v=3" defer></script></body></html>
