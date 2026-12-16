@@ -6,7 +6,55 @@ let session=null,rec=null,running=false,transitioning=false,timer,refreshing=nul
 const el=id=>document.getElementById(id), key=uid=>'account:'+uid;
 const read=k=>db('readonly',o=>o.get(k)),put=(k,v)=>db('readwrite',o=>o.put(v,k));
 function showCloud(msg){el('cloudStatus').textContent=msg;}
-function mode(){el('profileMode').textContent=session?'Облачный профиль':'На этом устройстве';el('cloudLogin').hidden=!!session;el('cloudActions').hidden=!session;}
+let authMode='login',recovery=null;const flowKey='ohapka-email-flow-v1',returnURL=location.origin+'/ohapka/';
+function mode(){
+ el('profileMode').textContent=session?'Облачный профиль':'На этом устройстве';
+ el('cloudLogin').hidden=!!session||!!recovery;el('cloudActions').hidden=!session||!!recovery;el('cloudNewPassword').hidden=!recovery;
+ el('authTitle').textContent=recovery?'Новый пароль':session?'Профиль':authMode==='register'?'Создать аккаунт':authMode==='recover'?'Восстановить пароль':'Профиль';
+ const p=el('authPassword');el('authPassLabel').hidden=authMode==='recover';p.disabled=authMode==='recover';p.required=authMode!=='recover';
+ p.minLength=authMode==='register'?10:0;p.autocomplete=authMode==='register'?'new-password':'current-password';
+ el('authSubmit').textContent=authMode==='register'?'Зарегистрироваться':authMode==='recover'?'Отправить ссылку':'Войти';
+ el('authRegister').hidden=authMode!=='login';el('authForgot').hidden=authMode!=='login';el('authBack').hidden=authMode==='login';
+}
+function selectAuth(which){authMode=which;el('authPassword').value='';mode();showCloud(which==='register'?'Введи почту и пароль. Подтверждение придет письмом.':which==='recover'?'Отправим ссылку для смены пароля.':'Войди или создай аккаунт. Без входа записи остаются на устройстве.');}
+el('authRegister').onclick=()=>selectAuth('register');el('authForgot').onclick=()=>selectAuth('recover');el('authBack').onclick=()=>selectAuth('login');
+const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/[+]/g,'-').replace(/[/]/g,'_').replace(/=+$/g,'');
+async function newFlow(type,email){
+ const verifier=encode(crypto.getRandomValues(new Uint8Array(48)));
+ const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+ localStorage.setItem(flowKey,JSON.stringify({type,verifier,at:Date.now(),email}));
+ return {code_challenge:challenge,code_challenge_method:'s256'};
+}
+async function emailIssue(type,email,password){
+ const path=type==='register'?'signup':'recover';
+ const r=await request('/auth/v1/'+path+'?redirect_to='+encodeURIComponent(returnURL),{method:'POST',body:{email,...(path==='signup'?{password}:{}),...await newFlow(type,email)}});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){
+  if(r.status===429)throw Error('Слишком много попыток. Попробуй позже.');
+  if(d.error_code==='email_address_not_authorized'||/not authorized|sending.*restricted/i.test(d.msg||d.message||''))throw Error('Отправка писем на этот адрес пока не настроена.');
+  if(d.error_code==='weak_password')throw Error('Выбери более надежный пароль.');
+  if(d.error_code==='signup_disabled')throw Error('Регистрация пока отключена в настройках.');
+  if(r.status>=500)throw Error('Почтовый сервис не ответил. Попробуй позже.');
+  throw Error('Не удалось отправить письмо. Проверь почту и попробуй позже.');
+ }
+ if(d.access_token){throw Error('Регистрация без проверки почты отключена в приложении.');}
+ showCloud(type==='register'?'Проверь почту и папку «Спам». Открой ссылку в этом же браузере.':'Если аккаунт существует, придет письмо. Открой ссылку в этом же браузере.');
+}
+async function emailCallback(code,hadError){
+ el('cloudProfile').showModal();showCloud('Проверяем ссылку…');
+ let flow;try{flow=JSON.parse(localStorage.getItem(flowKey)||'null')}catch{}
+ if(!code||hadError||!flow?.verifier||Date.now()-flow.at>86400000){showCloud('Открой письмо в том же браузере, где запрашивал ссылку, или запроси новую.');return;}
+ try{
+  const res=await request('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:code,code_verifier:flow.verifier}});
+  if(!res.ok)throw Error('invalid code');
+  const next=parseSession(await res.json());
+  if(!next.email||String(next.email).toLowerCase()!==String(flow.email).toLowerCase())throw Error('email mismatch');
+  localStorage.removeItem(flowKey);
+  if(flow.type==='recover'){recovery=next;mode();showCloud('Придумай новый пароль.');}
+  else {await activate(next);showCloud('Почта подтверждена. Ты вошел.');}
+ }catch{showCloud('Ссылка недействительна или уже использована. Запроси новую.');}
+}
+el('cloudNewPassword').onsubmit=async ev=>{ev.preventDefault();if(!recovery||busy)return;const form=ev.currentTarget,fields=new FormData(form),value=String(fields.get('password'));if(value!==fields.get('confirm')){showCloud('Пароли не совпадают.');return;}busy=true;const b=form.querySelector('button');b.disabled=true;try{const res=await request('/auth/v1/user',{method:'PUT',token:recovery.access,body:{password:value}});if(!res.ok)throw Error();const next=recovery;recovery=null;authMode='login';form.reset();await activate(next);showCloud('Пароль обновлен. Ты вошел.');}catch{showCloud('Не удалось сменить пароль. Попробуй другой или запроси новую ссылку.');}finally{busy=false;b.disabled=false;}};
 function remembered(s){try{s?localStorage.setItem(sk,JSON.stringify(s)):localStorage.removeItem(sk)}catch{}}
 function parseSession(d){if(!d?.access_token||!d?.refresh_token||!d.user?.id)throw Error('Не удалось получить сеанс.');return {id:d.user.id,email:d.user.email||'',access:d.access_token,refresh:d.refresh_token,until:Date.now()+1000*(d.expires_in||3000)}}
 async function request(path,{method='GET',body,token,headers={}}={}){
@@ -76,11 +124,12 @@ async function sync(){
  finally{running=false;busy=false;}
 }
 async function activate(s){transitioning=true;try{const next=await read(key(s.id))||blank();session=s;rec=next;state=fullState(next);remembered(s);mode();render();showCloud(s.email||'Вход выполнен.');}finally{transitioning=false}queue(30);}
-el('openProfile').onclick=()=>{el('prefs').close();mode();showCloud(session?(pendingCount()?'Есть изменения на устройстве':rec?.lastSync?'Последняя синхронизация: '+time.format(rec.lastSync):session.email):'Войди с почтой и паролем, чтобы видеть записи на своих устройствах. Без входа все хранится здесь.');el('cloudProfile').showModal();};
-el('cloudLogin').onsubmit=async e=>{e.preventDefault();if(transitioning||busy)return;transitioning=true;const form=e.currentTarget,fields=new FormData(form);const submit=form.querySelector('button');submit.disabled=true;busy=true;try{showCloud('Входим…');const s=await auth('password',{email:String(fields.get('email')).trim(),password:String(fields.get('password'))});form.reset();await activate(s);}catch(err){showCloud(err.message||'Не удалось войти.');}finally{transitioning=false;busy=false;submit.disabled=false}};
+el('openProfile').onclick=()=>{el('prefs').close();if(!session&&!recovery)authMode='login';mode();showCloud(recovery?'Придумай новый пароль.':session?(pendingCount()?'Есть изменения на устройстве':rec?.lastSync?'Последняя синхронизация: '+time.format(rec.lastSync):session.email):'Войди или создай аккаунт. Без входа записи остаются на устройстве.');el('cloudProfile').showModal();};
+el('cloudLogin').onsubmit=async e=>{e.preventDefault();if(transitioning||busy)return;transitioning=true;const form=e.currentTarget,fields=new FormData(form);const submit=form.querySelector('button');submit.disabled=true;busy=true;try{const email=String(fields.get('email')).trim(),password=String(fields.get('password')||'');if(authMode!=='login'){showCloud('Отправляем запрос…');await emailIssue(authMode,email,password);el('authPassword').value='';}else{showCloud('Входим…');const s=await auth('password',{email,password});form.reset();await activate(s);}}catch(err){showCloud(err.message||'Не удалось войти.');}finally{transitioning=false;busy=false;submit.disabled=false}};
 el('cloudSync').onclick=()=>sync();
 el('cloudLogout').onclick=async()=>{if(!session||busy||running||transitioning){showCloud('Дождись завершения текущего действия.');return;}busy=true;transitioning=true;try{const guest=await read('state')||blank();const previous=session;try{await request('/auth/v1/logout?scope=local',{method:'POST',token:previous.access});}catch{}session=null;rec=null;clearTimeout(timer);remembered(null);state=fullState(guest);mode();render();showCloud('Ты вышел. Показаны записи с этого устройства.');}catch{showCloud('Не удалось переключиться на локальные записи.');}finally{transitioning=false;busy=false}};
 el('cloudImport').onclick=async()=>{if(!session||busy||running||transitioning)return;busy=true;try{const guest=await read('state');if(!guest?.entries?.length){showCloud('На устройстве пока нечего переносить.');return;}if(!confirm('Скопировать локальные записи в этот аккаунт? Копия на устройстве останется.'))return;const seen=new Set(state.entries.map(e=>e.id));const entries=[...state.entries,...guest.entries.filter(e=>!seen.has(e.id))];const ids=new Set(state.spaces.map(s=>s.id));const next={spaces:[...state.spaces,...guest.spaces.filter(s=>!ids.has(s.id))],entries};await persist(next);state=next;render();showCloud('Записи скопированы. Начинается синхронизация.');}catch{showCloud('Не удалось скопировать записи. Исходные данные не изменены.');}finally{busy=false}};
 window.addEventListener('online',()=>{if(session)queue(100);});window.addEventListener('focus',()=>{if(session)queue(500);});
-ohapkaReady.then(async()=>{try{const s=JSON.parse(localStorage.getItem(sk)||'null');if(s?.id&&s.access&&s.refresh&&s.until)await activate(s);else mode();}catch{mode();}});
+const query=new URLSearchParams(ohapkaInboundAuth.search),frag=new URLSearchParams(ohapkaInboundAuth.hash.slice(1));const emailCode=query.get('code'),emailError=query.has('error')||frag.has('error');if(emailCode||emailError){history.replaceState(null,'',returnURL);}
+ohapkaReady.then(async()=>{try{if(emailCode||emailError){await emailCallback(emailCode,emailError);return;}const s=JSON.parse(localStorage.getItem(sk)||'null');if(s?.id&&s.access&&s.refresh&&s.until)await activate(s);else mode();}catch{mode();}});
 })();
