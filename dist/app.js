@@ -1,4 +1,5 @@
 'use strict';
+const ohapkaInboundAuth={search:location.search,hash:location.hash};
 const $=id=>document.getElementById(id);
 const defs=[['music','Музыка','♫','#a969eb',/музык|fl studio|serum|синтезатор|бит|трек|bpm|вокал|хук|припев|spotify|soundcloud/i],['study','Учеба','◇','#5b9cf2',/мирэа|mirea|диссертац|вкр|реферат|arxiv|практик|сессия|зачет|научрук|лекци|семестр/i],['work','Работа','▣','#de866e',/филиал|маршрут|cisco|mikrotik|совещан|задача в jira|продакт|собеседован|резюме|ваканс|протокол|сетев/i],['ideas','Идеи','✺','#579d8e',/иде[яию]|хочу сделать|придум|прототип|концепц/i],['links','Ссылки','↗','#a18bb5'],['images','Изображения','▧','#bb729d']];
 const palette=['#a969eb','#5b9cf2','#de866e','#579d8e','#bb729d','#9196dd'];
